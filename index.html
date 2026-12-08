@@ -404,7 +404,12 @@ function sendNtfy(name,event){
   if(!topic)return;
   const text=`${name} записался(ась) на «${event}» (${city()})`;
   const url=`https://ntfy.sh/${topic}/publish?message=${encodeURIComponent(text)}&title=${encodeURIComponent("Новая заявка — События города")}&tags=bell&priority=4`;
-  try{ const img=new Image(); img.referrerPolicy="no-referrer"; img.src=url; }catch(e){}
+  try{
+    const f=document.createElement("iframe");
+    f.style.display="none";f.referrerPolicy="no-referrer";f.src=url;
+    document.body.appendChild(f);
+    setTimeout(()=>f.remove(),10000);
+  }catch(e){}
 }
 function renderAvatar(){
   const box=$("avatarBox");
