@@ -1,0 +1,933 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1565D8">
+<title>События города</title>
+<script src="https://cdn.jsdelivr.net/npm/@emailjs/browser@4/dist/email.min.js"></script>
+<style>
+  :root{
+    --primary:#1565D8;--on-primary:#fff;--primary-container:#DCEEFF;--on-primary-container:#0B3D91;
+    --surface:#F2FAFF;--on-surface:#0B2545;--variant:#3F5C7A;--outline:#B7D6EE;
+    --surf-var:#FFFFFF;--error:#C5372B;--success:#00796B;--success-c:#C8F0E6;
+    --shadow:0 1px 2px rgba(0,0,0,.18),0 1px 3px 1px rgba(0,0,0,.12);
+    --shadow2:0 2px 6px 2px rgba(0,0,0,.15);
+  }
+  [data-theme="dark"]{
+    --primary:#7FC4FF;--on-primary:#062B5A;--primary-container:#123C69;--on-primary-container:#DFF3FF;
+    --surface:#0A1B2E;--on-surface:#E6F4FF;--variant:#A9C9E8;--outline:#2E5678;
+    --surf-var:#102943;--error:#F2B8B5;--success:#6DDCB1;--success-c:#124E3B;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  body{margin:0;font-family:Roboto,"Google Sans",system-ui,-apple-system,sans-serif;background:var(--surface);color:var(--on-surface);padding-bottom:calc(112px + env(safe-area-inset-bottom));transition:background .25s}
+  body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;background:radial-gradient(circle at 12% 35%,rgba(21,101,216,.10),transparent 32%),radial-gradient(circle at 88% 68%,rgba(80,170,240,.12),transparent 34%)}
+  button{font:inherit;cursor:pointer}
+  .appbar{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:10px;padding:calc(12px + env(safe-area-inset-top)) 16px 12px;background:var(--surface);border-bottom:1px solid var(--outline)}
+  .appbar h1{font-size:18px;font-weight:600;margin:0;flex:1}
+  .logo{width:36px;height:36px;border-radius:12px;background:var(--primary);color:var(--on-primary);display:grid;place-items:center;font-size:12px;font-weight:800}
+  .icon{width:40px;height:40px;border:0;border-radius:50%;background:transparent;color:var(--variant);display:grid;place-items:center}
+  .icon svg{width:22px;height:22px;fill:currentColor}
+  .icon.on{color:var(--primary)}
+  main{max-width:720px;margin:auto;padding:16px 16px 24px}
+  .page{display:none;animation:fade .25s} .page.active{display:block}
+  @keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+  h2{font-size:27px;line-height:1.2;margin:6px 0 8px;font-weight:600}
+  .sub{color:var(--variant);font-size:14px;line-height:1.5;margin:0 0 20px}
+  .city-pill{display:inline-flex;align-items:center;gap:6px;background:var(--primary-container);color:var(--on-primary-container);border-radius:99px;padding:7px 14px;font-size:12px;font-weight:700;margin-bottom:12px}
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  .tile{border:0;background:var(--primary-container);color:var(--on-primary-container);border-radius:28px;padding:24px 16px;text-align:left;min-height:132px;display:flex;flex-direction:column;justify-content:space-between;box-shadow:var(--shadow);font-weight:600;font-size:15px}
+  .tile svg{width:30px;height:30px;fill:currentColor}
+  .tile:active{transform:scale(.98)}
+  .hero-art{height:110px;border-radius:28px 28px 0 0;background:linear-gradient(135deg,#C7D9FF,#A8C7FA) center/cover;display:flex;align-items:flex-end;justify-content:center;font-size:56px;overflow:hidden;position:relative}
+  .hero-art img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+  .hero-art::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(21,101,216,.10),rgba(21,101,216,.30))}
+  .hero-art::before{content:"";position:absolute;left:-15%;right:-15%;bottom:-42px;height:64px;background:var(--surf-var);border-radius:50%;z-index:2}
+  .welcome{padding:0;overflow:hidden;border-radius:28px;box-shadow:var(--shadow);background:var(--surf-var)}
+  .welcome .inner{padding:22px}
+  .field{width:100%;height:52px;border:1px solid var(--variant);border-radius:8px;background:transparent;color:var(--on-surface);padding:0 14px;font-size:15px;margin:8px 0}
+  .btn{border:1px solid var(--outline);background:transparent;color:var(--primary);border-radius:18px;min-height:48px;padding:12px 18px;font-weight:600;font-size:14px}
+  .btn.filled{background:var(--primary);color:var(--on-primary);border-color:transparent;width:100%;margin-top:6px}
+  .btn.tonal{background:var(--primary-container);color:var(--on-primary-container);border-color:transparent}
+  .chips{display:flex;gap:8px;overflow-x:auto;padding:2px 0 14px;scrollbar-width:none}
+  .chips::-webkit-scrollbar{display:none}
+  .chip{white-space:nowrap;border:1px solid var(--outline);background:transparent;color:var(--variant);border-radius:8px;padding:8px 14px;font-size:13px;font-weight:600}
+  .chip.on{background:var(--primary);color:var(--on-primary);border-color:transparent}
+  .search{display:flex;align-items:center;gap:10px;background:var(--surf-var);border-radius:28px;padding:0 16px;height:50px;margin-bottom:12px}
+  .search svg{width:20px;height:20px;fill:var(--variant)}
+  .search input{border:0;outline:0;background:transparent;color:var(--on-surface);width:100%;font-size:15px}
+  .event{background:var(--surf-var);border-radius:20px;overflow:hidden;margin-bottom:12px;box-shadow:var(--shadow)}
+  .event .top{display:flex}
+  .thumb{width:72px;height:72px;min-height:72px;margin:8px;display:grid;place-items:center;font-size:38px;flex:none;position:relative;overflow:hidden;background-size:cover;background-position:center;border-radius:16px}
+  .thumb img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block;border-radius:16px}
+  .thumb::after{content:"";position:absolute;inset:0;border-radius:16px;background:linear-gradient(180deg,rgba(0,0,0,.05),rgba(0,0,0,.16));pointer-events:none}
+  .event .info{flex:1;min-width:0;padding:12px 12px 12px 0}
+  .tag{display:inline-block;border-radius:8px;padding:3px 8px;font-size:10px;font-weight:700;background:var(--primary-container);color:var(--on-primary-container);margin-bottom:6px}
+  .event h3{margin:0 0 4px;font-size:15px;font-weight:700;line-height:1.25}
+  .event p{margin:0 0 8px;color:var(--variant);font-size:12px;line-height:1.35;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+  .meta{display:flex;flex-wrap:wrap;gap:10px;font-size:11px;color:var(--variant)}
+  .heart{border:0;background:transparent;color:var(--variant);align-self:flex-start;padding:4px;margin-left:auto}
+  .heart svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2}
+  .heart.on svg{fill:var(--error);stroke:var(--error)}
+  .event .open{border:0;background:transparent;color:var(--primary);font-size:12px;font-weight:700;padding:0 0 10px 88px}
+  .empty{text-align:center;color:var(--variant);padding:40px 16px;font-size:14px}
+  .detail-hero{height:160px;border-radius:20px;display:grid;place-items:center;font-size:84px;margin-bottom:18px;position:relative;overflow:hidden;background-size:cover;background-position:center}
+  .detail-hero img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;border-radius:20px}
+  .detail-hero::after{content:"";position:absolute;inset:0;border-radius:20px;background:linear-gradient(180deg,rgba(0,0,0,0) 45%,rgba(0,0,0,.58))}
+  .detail-hero .hero-title{position:relative;z-index:1;align-self:end;justify-self:start;width:100%;padding:16px;color:#fff;font-size:20px;font-weight:800;line-height:1.2;text-shadow:0 2px 8px rgba(0,0,0,.5)}
+  .detail-tag{display:inline-block;background:var(--primary-container);color:var(--on-primary-container);border-radius:8px;padding:5px 12px;font-size:12px;font-weight:700;margin-bottom:10px}
+  .detail h2{margin:0 0 12px}
+  .desc{color:var(--variant);font-size:15px;line-height:1.6;margin-bottom:20px}
+  .facts{display:grid;gap:14px;margin-bottom:24px}
+  .fact{display:flex;gap:12px;align-items:center;font-size:14px}
+  .fact svg{width:20px;height:20px;fill:var(--primary);flex:none}
+  .signup{width:100%;border:0;border-radius:18px;min-height:52px;background:var(--primary);color:var(--on-primary);font-weight:700;font-size:15px;margin-top:8px}
+  .signup.done{background:var(--success-c);color:var(--success)}
+  .back{display:inline-flex;align-items:center;gap:6px;border:0;background:transparent;color:var(--primary);font-weight:600;font-size:14px;padding:6px 0;margin-bottom:8px}
+  .back svg{width:18px;height:18px;fill:currentColor}
+  .card{background:var(--surf-var);border-radius:28px;padding:20px;box-shadow:var(--shadow)}
+  .row{display:flex;gap:10px;margin-top:14px}
+  .row .btn{flex:1}
+  .profile-head{display:flex;align-items:center;gap:14px;margin-bottom:18px}
+  .avatar{width:64px;height:64px;border-radius:50%;background:var(--primary-container);color:var(--on-primary-container);display:grid;place-items:center;font-size:28px;overflow:hidden;flex:none}
+  .avatar img{width:100%;height:100%;object-fit:cover}
+  .stats{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin:16px 0}
+  .stat{background:var(--surf-var);border-radius:20px;padding:14px 10px;text-align:center}
+  .stat b{display:block;font-size:22px;color:var(--primary)}
+  .stat span{font-size:11px;color:var(--variant)}
+
+  /* Нижняя панель */
+  nav{position:fixed;left:50%;bottom:calc(12px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:30;width:min(430px,calc(100% - 28px));height:82px;display:flex;align-items:center;justify-content:space-around;padding:10px 16px 12px;background:rgba(242,250,255,.88);border:1px solid rgba(183,214,238,.85);border-radius:42px 42px 28px 28px;box-shadow:0 -2px 18px rgba(21,101,216,.12),0 8px 22px rgba(11,37,69,.14);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);overflow:hidden}
+  nav::before{content:"";position:absolute;left:-8%;right:-8%;bottom:-26px;height:74px;background:radial-gradient(circle at 18% 0%,rgba(255,255,255,.92) 0 34px,transparent 35px),radial-gradient(circle at 50% 0%,rgba(255,255,255,.92) 0 43px,transparent 44px),radial-gradient(circle at 82% 0%,rgba(255,255,255,.92) 0 34px,transparent 35px),linear-gradient(180deg,rgba(255,255,255,.88),rgba(230,248,255,.94));border-top:1px solid rgba(137,206,238,.7);border-radius:52% 52% 0 0;z-index:0}
+  .tab{position:relative;z-index:1;border:0;background:transparent;color:#071827;display:flex;align-items:center;justify-content:center;width:56px;min-width:56px;height:56px;padding:0;border-radius:22px;transition:transform .18s ease,color .18s ease,background .18s ease}
+  .tab span{display:none}
+  .tab svg{width:31px;height:31px;fill:currentColor;filter:drop-shadow(0 1px 1px rgba(255,255,255,.45))}
+  .tab.on{color:#000;transform:translateY(-3px);background:rgba(255,255,255,.38)}
+  .tab:active{transform:scale(.92)}
+  [data-theme="dark"] nav{background:rgba(16,41,67,.88);border-color:rgba(46,86,120,.85);box-shadow:0 -2px 18px rgba(0,0,0,.26),0 8px 22px rgba(0,0,0,.25)}
+  [data-theme="dark"] nav::before{background:radial-gradient(circle at 18% 0%,rgba(24,58,88,.95) 0 34px,transparent 35px),radial-gradient(circle at 50% 0%,rgba(24,58,88,.95) 0 43px,transparent 44px),radial-gradient(circle at 82% 0%,rgba(24,58,88,.95) 0 34px,transparent 35px),linear-gradient(180deg,rgba(24,58,88,.92),rgba(16,41,67,.96));border-top-color:rgba(74,132,176,.65)}
+  [data-theme="dark"] .tab{color:#E6F4FF}
+  [data-theme="dark"] .tab.on{color:#fff;background:rgba(255,255,255,.10)}
+
+  .toast{position:fixed;left:16px;right:16px;bottom:calc(110px + env(safe-area-inset-bottom));background:#322F35;color:#fff;padding:14px 18px;border-radius:8px;text-align:center;font-size:14px;opacity:0;transform:translateY(10px);pointer-events:none;transition:.25s;z-index:70}
+  .toast.show{opacity:1;transform:none}
+  .gate{position:fixed;inset:0;z-index:60;background:var(--surface);display:grid;place-items:center;padding:24px;overflow:auto}
+  .gate .box{width:100%;max-width:400px}
+  .gate h2{font-size:30px}
+  .step{display:none} .step.on{display:block}
+  .uid{font-family:monospace;font-size:15px;font-weight:700;background:var(--primary-container);color:var(--on-primary-container);padding:10px 14px;border-radius:8px;text-align:center;letter-spacing:1px}
+  .avatar.big{width:80px;height:80px;font-size:34px;margin:0 auto 14px}
+  .tabs2{display:flex;gap:8px;margin-bottom:12px}
+  .tabs2 button{flex:1;border:1px solid var(--outline);background:transparent;color:var(--variant);border-radius:10px;padding:10px;font-weight:700;font-size:13px}
+  .tabs2 button.on{background:var(--primary);color:var(--on-primary);border-color:transparent}
+  @media(min-width:600px){.grid{grid-template-columns:repeat(4,1fr)}}
+</style>
+</head>
+<body>
+<header class="appbar">
+  <div class="logo">СГ</div>
+  <h1>События города</h1>
+  <button class="icon" id="themeBtn" aria-label="Тема">
+    <svg viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 9 9c0-.46-.04-.92-.1-1.36a5.39 5.39 0 0 1-4.4 2.26 5.4 5.4 0 0 1-5.57-5.57c0-1.8.88-3.4 2.22-4.38A9.1 9.1 0 0 0 12 3z"/></svg>
+  </button>
+</header>
+
+<main>
+  <section class="page active" id="home">
+    <div class="city-pill">📍 <span id="homeCity">Братск</span></div>
+    <h2>Добро пожаловать! 👋</h2>
+    <p class="sub">Находи интересные мероприятия в своём городе и записывайся на них.</p>
+    <div class="welcome">
+      <div class="hero-art"><img src="https://upload.wikimedia.org/wikipedia/commons/thumb/8/81/%D0%91%D1%80%D0%B0%D1%82%D1%81%D0%BA%D0%B8%D0%B9_%D0%BC%D0%BE%D1%81%D1%82.JPG/330px-%D0%91%D1%80%D0%B0%D1%82%D1%81%D0%BA%D0%B8%D0%B9_%D0%BC%D0%BE%D1%81%D1%82.JPG" alt="Братск" loading="lazy" onerror="this.remove()"></div>
+      <div class="inner">
+        <div class="grid">
+          <button class="tile" data-go="events"><svg viewBox="0 0 24 24"><path d="M19 4h-1V2h-2v2H8V2H6v2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2zm0 16H5V10h14v10zm0-12H5V6h14v2z"/></svg>Афиша<br>мероприятий</button>
+          <button class="tile" data-go="fav"><svg viewBox="0 0 24 24"><path d="M12 17.27 18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z"/></svg>Избранное</button>
+          <button class="tile" data-go="profile"><svg viewBox="0 0 24 24"><path d="M12 12a5 5 0 1 0 0-10 5 5 0 0 0 0 10zm0 2c-3.31 0-10 1.67-10 5v3h20v-3c0-3.33-6.69-5-10-5z"/></svg>Профиль</button>
+          <button class="tile" data-go="about"><svg viewBox="0 0 24 24"><path d="M11 18h2v-2h-2v2zm1-16A10 10 0 1 0 22 12 10 10 0 0 0 12 2zm0 18a8 8 0 1 1 8-8 8 8 0 0 1-8 8zm-1-13h2v6h-2V7z"/></svg>О приложении</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="page" id="events">
+    <div class="city-pill">📍 <span id="eventsCity">Братск</span></div>
+    <h2>Афиша мероприятий</h2>
+    <p class="sub">Выбери, что интересно, и записывайся.</p>
+    <div class="search">
+      <svg viewBox="0 0 24 24"><path d="M15.5 14h-.79l-.28-.27A6.47 6.47 0 0 0 16 9.5 6.5 6.5 0 1 0 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5z"/></svg>
+      <input id="search" placeholder="Поиск мероприятий">
+    </div>
+    <div class="chips" id="chips"></div>
+    <div id="eventList"></div>
+  </section>
+
+  <section class="page" id="fav">
+    <div class="city-pill">📍 <span id="favCity">Братск</span></div>
+    <h2>Избранное</h2>
+    <p class="sub">Мероприятия, которые ты сохранил.</p>
+    <div id="favList"></div>
+  </section>
+
+  <section class="page" id="detail">
+    <button class="back" id="backBtn"><svg viewBox="0 0 24 24"><path d="m12 19-7-7 7-7 1.41 1.41L7.83 12l5.58 5.59z"/></svg>Назад</button>
+    <div id="detailBody"></div>
+  </section>
+
+  <section class="page" id="profile">
+    <h2>Профиль</h2>
+    <p class="sub">Твой город и твои записи.</p>
+    <div class="card">
+      <div class="profile-head"><div class="avatar" id="avatarBox">👤</div><div><b id="profileName">Новый пользователь</b><div class="sub" style="margin:2px 0 0">Участник города <b id="profileCity">Братск</b></div></div></div>
+      <div style="font-size:12px;color:var(--variant);line-height:1.7;margin:-6px 0 14px">
+        📧 <span id="profileEmail"></span><br>
+        🆔 <span id="profileUid"></span>
+        <button class="btn" id="copyUid" style="min-height:28px;padding:2px 10px;font-size:11px;margin-left:6px">Копировать</button>
+      </div>
+      <div class="row"><button class="btn tonal" id="avatarBtn">📷 Сменить аватарку</button><button class="btn" id="avatarClear">Убрать</button></div>
+      <input type="file" id="avatarFile" accept="image/*" style="display:none">
+      <label style="font-size:13px;font-weight:600;color:var(--variant);display:block;margin-top:18px">Никнейм</label>
+      <input class="field" id="nickInput" placeholder="Как тебя зовут">
+      <div class="row"><button class="btn filled" id="saveProfile">Сохранить профиль</button></div>
+      <div class="stats">
+        <div class="stat"><b id="stFav">0</b><span>в избранном</span></div>
+        <div class="stat"><b id="stSign">0</b><span>записей</span></div>
+      </div>
+      <label style="font-size:13px;font-weight:600;color:var(--variant)">Город</label>
+      <input class="field" id="cityInput" placeholder="Например, Братск">
+      <div class="row"><button class="btn filled" id="saveCity">Сохранить город</button></div>
+      <div class="row"><button class="btn" id="logoutBtn">Выйти из аккаунта</button></div>
+      <div class="row"><button class="btn" id="resetAll" style="color:var(--error)">Удалить мой аккаунт</button></div>
+    </div>
+  </section>
+
+  <section class="page" id="about">
+    <h2>О приложении</h2>
+    <p class="sub">Всё просто: выбираешь город — видишь события рядом.</p>
+    <div class="card">
+      <p class="desc">«События города» — маленькая афиша для твоего города. Сейчас в ней собраны реальные события Братска: концерты, спектакли, стендап и кино.</p>
+      <p class="desc">Вход по Gmail с кодом подтверждения. У каждого пользователя свой аккаунт: избранное, записи, аватар и ник привязаны к почте.</p>
+      <p class="desc">Данные взяты с афиш «Яндекс Афиша» и «Афиша городов» по состоянию на 8 декабря 2026 года. Цены и время могут меняться — уточняй у организатора.</p>
+    </div>
+  </section>
+</main>
+
+<nav aria-label="Нижняя навигация">
+  <button class="tab on" data-page="home" aria-label="Главная">
+    <svg viewBox="0 0 24 24"><path d="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z"/></svg><span>Главная</span>
+  </button>
+  <button class="tab" data-page="events" aria-label="Афиша">
+    <svg viewBox="0 0 24 24"><path d="M17 3H7a2 2 0 0 0-2 2v16l7-3 7 3V5a2 2 0 0 0-2-2z"/></svg><span>Афиша</span>
+  </button>
+  <button class="tab" data-page="fav" aria-label="Избранное">
+    <svg viewBox="0 0 24 24"><path d="M12 17.27 18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z"/></svg><span>Избранное</span>
+  </button>
+  <button class="tab" data-page="profile" aria-label="Профиль">
+    <svg viewBox="0 0 24 24"><path d="M12 12a5 5 0 1 0 0-10 5 5 0 0 0 0 10zm0 2c-3.31 0-10 1.67-10 5v3h20v-3c0-3.33-6.69-5-10-5z"/></svg><span>Профиль</span>
+  </button>
+</nav>
+
+<div class="gate" id="regGate">
+  <div class="box">
+    <div class="city-pill">🔐 Вход / регистрация</div>
+    <div class="step on" id="regStep1">
+      <h2>События города</h2>
+      <p class="sub">Укажи свою почту Gmail — вышлем код на почту. Один email = один аккаунт.</p>
+      <div class="card">
+        <div class="tabs2">
+          <button class="on" id="modeLogin">Вход</button>
+          <button id="modeReg">Регистрация</button>
+        </div>
+        <label style="font-size:13px;font-weight:600;color:var(--variant)">Почта Gmail</label>
+        <input class="field" id="regEmail" type="email" placeholder="example@gmail.com" autocomplete="email">
+        <button class="btn filled" id="regNext">Отправить код</button>
+        <p class="sub" style="font-size:11px;margin:10px 0 0;text-align:center">Код действует 10 минут</p>
+      </div>
+    </div>
+    <div class="step" id="regStepCode">
+      <h2>Подтверждение</h2>
+      <p class="sub">Отправили код на <b id="codeEmail"></b>. Введи его, чтобы продолжить.</p>
+      <div class="card">
+        <input class="field" id="regCode" inputmode="numeric" maxlength="6" placeholder="6 цифр" autocomplete="one-time-code">
+        <button class="btn filled" id="regCheck">Подтвердить</button>
+        <div class="row"><button class="btn" id="regResend">Отправить код ещё раз</button></div>
+        <div class="row"><button class="btn" id="regBack">← Другая почта</button></div>
+        <p class="sub" id="demoCode" style="font-size:11px;margin:10px 0 0;text-align:center"></p>
+      </div>
+    </div>
+    <div class="step" id="regStep2">
+      <h2>Создание аккаунта</h2>
+      <p class="sub">Оформи профиль — аватар, ник и твой ID.</p>
+      <div class="card">
+        <div class="avatar big" id="regAvatarBox">👤</div>
+        <input type="file" id="regAvatarFile" accept="image/*" style="display:none">
+        <div class="row"><button class="btn tonal" id="regAvatarBtn">📷 Загрузить фото</button><button class="btn" id="regAvatarClear">Убрать</button></div>
+        <label style="font-size:13px;font-weight:600;color:var(--variant);display:block;margin-top:16px">Никнейм</label>
+        <input class="field" id="regNick" placeholder="Как тебя зовут">
+        <label style="font-size:13px;font-weight:600;color:var(--variant);display:block;margin-top:10px">Твой ID</label>
+        <div class="uid" id="regUid">BR-000000</div>
+        <button class="btn filled" id="regFinish">Завершить регистрацию</button>
+        <p class="sub" style="font-size:11px;margin:10px 0 0;text-align:center">Ник должен быть уникальным. ID присваивается автоматически.</p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="gate" id="gate" style="display:none">
+  <div class="box">
+    <div class="city-pill">📍 Твой город</div>
+    <h2>События города</h2>
+    <p class="sub">Укажи город при входе — покажем мероприятия именно там.</p>
+    <div class="card">
+      <label style="font-size:13px;font-weight:600;color:var(--variant)">В каком городе ты живёшь?</label>
+      <input class="field" id="gateCity" value="Братск" placeholder="Город">
+      <button class="btn filled" id="startBtn">Войти в афишу</button>
+      <p class="sub" style="margin:12px 0 0;text-align:center;font-size:12px">Можно изменить позже в профиле</p>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+/* ===== НАСТРОЙКИ EMAIL ===== */
+const EMAILJS_PK       = "00qj5F-eGBO3Cnhxm";
+const EMAILJS_SERVICE  = "service_i95tceu";
+const EMAILJS_TEMPLATE = "template_0kieq4a";
+
+/* ===== ДАННЫЕ ===== */
+const EVENTS = [
+  {id:1,city:"Братск",title:"Колотун и волшебное королевство",cat:"Детям",desc:"Детский мультфильм на большом экране. Утренний сеанс в кинотеатре «Эра».",date:"9 декабря",time:"11:20",place:"Кинотеатр «Эра»",people:"в 2 кинотеатрах",price:"уточняется",emoji:"🧸",bg:"linear-gradient(135deg,#D9F0FF,#8CC6F5)"},
+  {id:2,city:"Братск",title:"Александр I",cat:"Кино",desc:"Исторический фильм. Показ в кинотеатре «Эра», расписание сеансов уточняйте в кассе.",date:"9 декабря",time:"14:30",place:"Кинотеатр «Эра»",people:"в 2 кинотеатрах",price:"уточняется",emoji:"🎬",bg:"linear-gradient(135deg,#CFE8FF,#7FB3EE)"},
+  {id:3,city:"Братск",title:"Дедмобиль",cat:"Кино",desc:"Праздничный мультфильм для всей семьи. Сеанс в кинотеатре «Чарли».",date:"9 декабря",time:"15:10",place:"Кинотеатр «Чарли»",people:"в 2 кинотеатрах",price:"уточняется",emoji:"🎬",bg:"linear-gradient(135deg,#C7E4FF,#6FA8E8)"},
+  {id:4,city:"Братск",title:"Ведьмин лес",cat:"Кино",desc:"Фэнтези на большом экране. Вечерний сеанс в кинотеатре «Чарли».",date:"9 декабря",time:"16:20",place:"Кинотеатр «Чарли»",people:"в 2 кинотеатрах",price:"уточняется",emoji:"🌲",bg:"linear-gradient(135deg,#D6EEFF,#93C2F0)"},
+  {id:5,city:"Братск",title:"Дворняшка",cat:"Кино",desc:"Фильм в прокате кинотеатров Братска. Билеты и точное время — на сайте кинотеатра.",date:"9 декабря",time:"уточняется",place:"В 2 кинотеатрах",people:"в 2 кинотеатрах",price:"уточняется",emoji:"🐕",bg:"linear-gradient(135deg,#D7F1FF,#8FC4EC)"},
+  {id:6,city:"Братск",title:"Голодные игры: Рассвет Жатвы",cat:"Кино",desc:"Новая часть известной киносерии. Идет в кинотеатрах города.",date:"в прокате",time:"уточняется",place:"В 2 кинотеатрах",people:"в 2 кинотеатрах",price:"уточняется",emoji:"🔥",bg:"linear-gradient(135deg,#E4F4FF,#AAD4F5)"},
+  {id:7,city:"Братск",title:"Мазаерати",cat:"Кино",desc:"Фильм в прокате. Уточняйте расписание сеансов на сайте кинотеатра.",date:"в прокате",time:"уточняется",place:"В 2 кинотеатрах",people:"в 2 кинотеатрах",price:"уточняется",emoji:"🚗",bg:"linear-gradient(135deg,#CFEAFF,#9AC7F0)"},
+  {id:8,city:"Братск",title:"Очень сказочные дела",cat:"Детям",desc:"Семейное кино для похода с детьми. Сеансы в кинотеатрах Братска.",date:"в прокате",time:"уточняется",place:"В 2 кинотеатрах",people:"в 2 кинотеатрах",price:"уточняется",emoji:"✨",bg:"linear-gradient(135deg,#D5EDFF,#88BDF0)"},
+  {id:9,city:"Братск",title:"Алексей Стахович",cat:"Стендап",desc:"Юмористический концерт в Дворце искусств. Ближайшее событие афиши.",date:"13 февраля",time:"уточняется",place:"Дворец искусств",people:"0+",price:"от 900 ₽",emoji:"🎤",bg:"linear-gradient(135deg,#D0E9FF,#8CB9EE)"},
+  {id:10,city:"Братск",title:"Митяев",cat:"Спектакли",desc:"Выступление в ТКЦ «Братск-Арт». Билеты доступны в кассе и онлайн.",date:"14 февраля",time:"19:00",place:"ТКЦ «Братск-Арт»",people:"6+",price:"от 1 800 ₽",emoji:"🎭",bg:"linear-gradient(135deg,#E0F3FF,#A5D0F2)"},
+  {id:11,city:"Братск",title:"Снежный вальс",cat:"Спектакли",desc:"Спектакль в ТКЦ «Братск-Арт». Зимняя программа города.",date:"24 февраля",time:"19:00",place:"ТКЦ «Братск-Арт»",people:"6+",price:"от 2 200 ₽",emoji:"❄️",bg:"linear-gradient(135deg,#DCF2FF,#9CCDF0)"},
+  {id:12,city:"Братск",title:"ДиДюЛя",cat:"Концерты",desc:"Концерт группы в ТКЦ «Братск-Арт».",date:"2 марта",time:"19:00",place:"ТКЦ «Братск-Арт»",people:"12+",price:"от 1 800 ₽",emoji:"🎸",bg:"linear-gradient(135deg,#E4F4FF,#AAD4F5)"},
+  {id:13,city:"Братск",title:"Александр Малинин",cat:"Концерты",desc:"Большой концерт в ТКЦ «Братск-Арт».",date:"13 марта",time:"18:00",place:"ТКЦ «Братск-Арт»",people:"12+",price:"от 1 500 ₽",emoji:"🎤",bg:"linear-gradient(135deg,#CFEAFF,#9AC7F0)"},
+  {id:14,city:"Братск",title:"Ария: Когда настанет завтра + все хиты",cat:"Концерты",desc:"Концерт легендарной группы с проверенными хитами в ТКЦ «Братск-Арт».",date:"15 марта",time:"19:00",place:"ТКЦ «Братск-Арт»",people:"12+",price:"от 2 700 ₽",emoji:"🤘",bg:"linear-gradient(135deg,#D6EEFF,#93C2F0)"},
+  {id:15,city:"Братск",title:"БГА «Песняры»",cat:"Концерты",desc:"Концерт в Дворце искусств. Билеты от 1 600 ₽.",date:"24 марта",time:"19:00",place:"Дворец искусств",people:"12+",price:"от 1 600 ₽",emoji:"🎶",bg:"linear-gradient(135deg,#D8F2FF,#95C8ED)"},
+  {id:16,city:"Братск",title:"Виктория Складчикова. Стендап-концерт",cat:"Стендап",desc:"Стендап-концерт в Дворце искусств, Братск.",date:"4 апреля",time:"19:00",place:"Дворец искусств",people:"18+",price:"от 1 800 ₽",emoji:"😄",bg:"linear-gradient(135deg,#D9F0FF,#8CC6F5)"},
+  {id:17,city:"Братск",title:"ВИА «Синяя птица»",cat:"Концерты",desc:"Концерт в ТКЦ «Братск-Арт».",date:"6 апреля",time:"19:00",place:"ТКЦ «Братск-Арт»",people:"12+",price:"от 1 500 ₽",emoji:"🎵",bg:"linear-gradient(135deg,#CFE8FF,#7FB3EE)"},
+  {id:18,city:"Братск",title:"Андрей Атлас",cat:"Стендап",desc:"Стендап в Дворце искусств. Одно из самых доступных событий афиши.",date:"8 апреля",time:"уточняется",place:"Дворец искусств",people:"18+",price:"от 1 000 ₽",emoji:"🎤",bg:"linear-gradient(135deg,#D0E9FF,#8CB9EE)"},
+  {id:19,city:"Братск",title:"Lida",cat:"Концерты",desc:"Концерт на площадке Zavod.",date:"18 апреля",time:"уточняется",place:"Zavod",people:"16+",price:"от 1 360 ₽",emoji:"🎧",bg:"linear-gradient(135deg,#D5EDFF,#88BDF0)"}
+];
+const CATS = ["Все","Концерты","Спектакли","Стендап","Кино","Детям"];
+
+/* Фото по категориям */
+const IMG = "https://upload.wikimedia.org/wikipedia/commons/thumb/";
+const PHOTOS = {
+  "Концерты":[
+    IMG+"c/cc/Heritage_Live_concert_crowd_and_stage_at_Sandringham_2023_-_geograph.org.uk_-_7586057.jpg/330px-Heritage_Live_concert_crowd_and_stage_at_Sandringham_2023_-_geograph.org.uk_-_7586057.jpg",
+    IMG+"1/13/Crowd_surf_Green_Day.jpg/330px-Crowd_surf_Green_Day.jpg",
+    IMG+"3/37/Method_Man_stage_dive.jpg/330px-Method_Man_stage_dive.jpg",
+    IMG+"3/30/Stage_diving.jpg/330px-Stage_diving.jpg",
+    IMG+"5/54/DFC_5590_Live_band_lights_up_the_night_in_Pattaya_-_singers_and_musicians_perform_on_stage_at_a_packed_venue_in_Nong_Pla_Lai_Chon_Buri.jpg/330px-DFC_5590_Live_band_lights_up_the_night_in_Pattaya_-_singers_and_musicians_perform_on_stage_at_a_packed_venue_in_Nong_Pla_Lai_Chon_Buri.jpg",
+    IMG+"f/f4/Energetic_live_concert_performance_at_an_outdoor_music_festival_in_the_evening_with_vibrant_lights.jpg/330px-Energetic_live_concert_performance_at_an_outdoor_music_festival_in_the_evening_with_vibrant_lights.jpg"
+  ],
+  "Спектакли":[
+    IMG+"8/8b/Actor_from_The_Konkani_tiatr_%28traditional_theatre%29_stage._Prince_Jacob%27s_troupe._May_2023._56.jpg/330px-Actor_from_The_Konkani_tiatr_%28traditional_theatre%29_stage._Prince_Jacob%27s_troupe._May_2023._56.jpg",
+    IMG+"8/83/Actors_wait_to_get_on_stage._Traditional_Goan_Konkani_play%2C_from_the_zomnivoilo_fell_%28stageless_play%29%2C_staged_in_Panjim%2C_Goa_in_Feb_2023_09.jpg/330px-Actors_wait_to_get_on_stage._Traditional_Goan_Konkani_play%2C_from_the_zomnivoilo_fell_%28stageless_play%29%2C_staged_in_Panjim%2C_Goa_in_Feb_2023_09.jpg"
+  ],
+  "Стендап":[
+    IMG+"3/3b/Amir_Asgharnejad_Parkteatret_%28212237%29.jpg/330px-Amir_Asgharnejad_Parkteatret_%28212237%29.jpg",
+    IMG+"e/e0/Amir_Asgharnejad_Parkteatret_%28221936%29.jpg/330px-Amir_Asgharnejad_Parkteatret_%28221936%29.jpg",
+    IMG+"e/ea/Amir_Asgharnejad_Parkteatret_%28222015%29.jpg/330px-Amir_Asgharnejad_Parkteatret_%28222015%29.jpg"
+  ],
+  "Кино":[
+    IMG+"8/8d/4DX_seats_in_cinema_%28motion_and_environmental_effects_synced_with_the_on-screen_action%29_bench_rows_in_a_movie_theater_hall_Kinostoler_kinosal_Kilden_kino_T%C3%B8nsberg%2C_Norway_2023_IMG_7849.jpg/330px-thumbnail.jpg",
+    IMG+"3/34/4DX_seats_in_cinema_%28motion_and_environmental_effects_synced_with_the_on-screen_action%29_bench_rows_in_a_movie_theater_hall_Kinostoler_kinosal_Kilden_kino_T%C3%B8nsberg%2C_Norway_2023_IMG_7852.jpg/330px-thumbnail.jpg",
+    IMG+"4/47/4DX_seats_in_cinema_%28motion_and_environmental_effects_synced_with_the_on-screen_action%29_bench_rows_in_a_movie_theater_hall_Kinostoler_kinosal_Kilden_kino_T%C3%B8nsberg%2C_Norway_2023_IMG_7854.jpg/330px-thumbnail.jpg",
+    IMG+"c/c5/Cygnet_Revival_Cinema_20250222_-_GN_03.jpg/330px-Cygnet_Revival_Cinema_20250222_-_GN_03.jpg",
+    IMG+"7/79/Elokuvateatteri_Gilda%2C_Helsinki_2024.jpg/330px-Elokuvateatteri_Gilda%2C_Helsinki_2024.jpg",
+    IMG+"e/e8/Old_Lithuanian_cinema_in_Bridgeport.jpg/330px-Old_Lithuanian_cinema_in_Bridgeport.jpg"
+  ],
+  "Детям":[
+    IMG+"d/d7/Giant_Puppet_Shows_by_Ishara_Puppet_Theatre_Trust_during_Youth_Festival_2011_at_CP%2C_Delhi_IMG_8308_16.jpg/330px-Giant_Puppet_Shows_by_Ishara_Puppet_Theatre_Trust_during_Youth_Festival_2011_at_CP%2C_Delhi_IMG_8308_16.jpg",
+    IMG+"9/9e/Giant_Puppet_Shows_by_Ishara_Puppet_Theatre_Trust_during_Youth_Festival_2011_at_CP%2C_Delhi_IMG_8308_08.jpg/330px-Giant_Puppet_Shows_by_Ishara_Puppet_Theatre_Trust_during_Youth_Festival_2011_at_CP%2C_Delhi_IMG_8308_08.jpg"
+  ]
+};
+function photoFor(e){
+  const arr=PHOTOS[e.cat]||PHOTOS["Концерты"];
+  const i=EVENTS.filter(x=>x.cat===e.cat).findIndex(x=>x.id===e.id);
+  return arr[(i<0?0:i)%arr.length];
+}
+const photoTag = e => `<img src="${photoFor(e)}" alt="" loading="lazy" onerror="this.remove()">`;
+
+/* ===== АККАУНТЫ ===== */
+const $=id=>document.getElementById(id);
+function LSget(k,d){try{const v=localStorage.getItem(k);return v===null?d:JSON.parse(v)}catch(e){return d}}
+function LSset(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
+function LSdel(k){try{localStorage.removeItem(k)}catch(e){}}
+const K={USERS:"sg_users",NICKS:"sg_nicks",SESS:"sg_session",THEME:"sg_theme"};
+function users(){return LSget(K.USERS,{})}
+function nicks(){return LSget(K.NICKS,{})}
+function setUsers(u){LSset(K.USERS,u)}
+function setNicks(n){LSset(K.NICKS,n)}
+function currentEmail(){return LSget(K.SESS,"")}
+function setSession(e){LSset(K.SESS,e)}
+function clearSession(){LSdel(K.SESS)}
+function currentUser(){const e=currentEmail();return e?users()[e]||null:null}
+function saveUser(u){const all=users();all[u.email]=u;setUsers(all)}
+
+function normEmail(v){return (v||"").trim().toLowerCase()}
+function normNick(v){return (v||"").trim()}
+function nickTaken(nick,email){
+  const n=normNick(nick).toLowerCase();
+  const map=nicks();
+  return map[n]&&map[n]!==email;
+}
+function reserveNick(nick,email){
+  const map=nicks();const n=normNick(nick).toLowerCase();
+  for(const k of Object.keys(map)) if(map[k]===email) delete map[k];
+  map[n]=email;setNicks(map);
+}
+function releaseNickOfEmail(email){
+  const map=nicks();let changed=false;
+  for(const k of Object.keys(map)) if(map[k]===email){delete map[k];changed=true}
+  if(changed) setNicks(map);
+}
+function makeUid(){return "BR-"+Math.random().toString(36).slice(2,8).toUpperCase()}
+
+/* ===== СОСТОЯНИЕ ===== */
+let cat="Все",q="",currentEvent=null,prevPage="events",toastTimer=null;
+let regMode="login";
+let pendingEmail="";
+let pendingCode="";
+let codeExpires=0;
+let tempAvatar="";
+
+function toast(m){const t=$("toast");t.textContent=m;t.classList.add("show");clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.classList.remove("show"),2200)}
+function esc(s){return String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]))}
+
+/* ===== НАВИГАЦИЯ ===== */
+function show(id){
+  document.querySelectorAll(".page").forEach(p=>p.classList.toggle("active",p.id===id));
+  const tabId=id==="detail"?prevPage:id;
+  document.querySelectorAll(".tab").forEach(t=>t.classList.toggle("on",t.dataset.page===tabId));
+  if(id!=="detail") prevPage=id;
+  window.scrollTo(0,0);
+}
+function go(id){
+  if(!currentUser()){showReg();return}
+  show(id);
+  if(id==="events") renderEvents();
+  if(id==="fav") renderFav();
+  if(id==="profile") renderProfile();
+}
+document.querySelectorAll(".tab").forEach(t=>t.onclick=()=>go(t.dataset.page));
+document.querySelectorAll("[data-go]").forEach(t=>t.onclick=()=>go(t.dataset.go));
+$("backBtn").onclick=()=>show(prevPage);
+
+/* ===== РЕГИСТРАЦИЯ / ВХОД ===== */
+function setMode(m){
+  regMode=m;
+  $("modeLogin").classList.toggle("on",m==="login");
+  $("modeReg").classList.toggle("on",m==="reg");
+  $("regNext").textContent=m==="login"?"Войти":"Отправить код";
+}
+$("modeLogin").onclick=()=>setMode("login");
+$("modeReg").onclick=()=>setMode("reg");
+
+function showReg(){
+  $("regStep1").classList.add("on");
+  $("regStep2").classList.remove("on");
+  $("regStepCode").classList.remove("on");
+  $("regGate").style.display="grid";
+  $("gate").style.display="none";
+  const u=currentUser();
+  $("regEmail").value=u?u.email:"";
+  setMode("login");
+}
+function showRegStep2(uidVal){
+  $("regStep1").classList.remove("on");
+  $("regStepCode").classList.remove("on");
+  $("regStep2").classList.add("on");
+  $("regUid").textContent=uidVal;
+  $("regNick").value="";
+  tempAvatar="";
+  $("regAvatarBox").innerHTML="👤";
+}
+
+function genOtp(){return String(Math.floor(100000+Math.random()*900000))}
+
+async function sendCode(email){
+  pendingEmail=email;
+  $("codeEmail").textContent=email;
+  $("regCode").value="";
+  $("demoCode").textContent="";
+  pendingCode=genOtp();
+  codeExpires=Date.now()+10*60*1000;
+
+  if(EMAILJS_PK&&EMAILJS_SERVICE&&EMAILJS_TEMPLATE&&window.emailjs){
+    try{
+      emailjs.init(EMAILJS_PK);
+      await emailjs.send(EMAILJS_SERVICE,EMAILJS_TEMPLATE,{to_email:email,code:pendingCode,nick:""});
+      toast("Код отправлен на почту");
+    }catch(e){
+      toast("Не удалось отправить. Проверь настройки EmailJS");
+      $("demoCode").textContent="Резерв (демо): код "+pendingCode;
+    }
+  }else{
+    $("demoCode").textContent="Демо-режим: код "+pendingCode+". Чтобы код приходил на почту, настрой EmailJS в начале скрипта.";
+  }
+  $("regStep1").classList.remove("on");
+  $("regStepCode").classList.add("on");
+}
+
+$("regNext").onclick=async()=>{
+  const email=normEmail($("regEmail").value);
+  if(!/^[^\s@]+@gmail\.com$/i.test(email)){toast("Нужна почта на @gmail.com");return}
+  const existing=users()[email];
+  if(regMode==="login"){
+    if(!existing){toast("Аккаунта с такой почтой нет. Выбери «Регистрация»");return}
+    await sendCode(email);
+  }else{
+    if(existing){toast("Такой аккаунт уже есть. Нажми «Вход»");setMode("login");return}
+    await sendCode(email);
+  }
+};
+
+$("regBack").onclick=()=>{
+  $("regStepCode").classList.remove("on");
+  $("regStep1").classList.add("on");
+};
+
+$("regResend").onclick=()=>{sendCode(pendingEmail)};
+
+$("regCheck").onclick=()=>{
+  const v=$("regCode").value.trim();
+  if(!v){toast("Введи код");return}
+  if(Date.now()>codeExpires){toast("Код устарел, запроси новый");return}
+  if(v!==pendingCode){toast("Неверный код");return}
+
+  const existing=users()[pendingEmail];
+  if(existing){
+    setSession(pendingEmail);
+    $("regGate").style.display="none";
+    if(!existing.city){$("gate").style.display="grid"} else {afterLogin()}
+    toast("С возвращением, "+existing.nick+"!");
+  }else{
+    showRegStep2(makeUid());
+  }
+};
+
+$("regAvatarBtn").onclick=()=>$("regAvatarFile").click();
+$("regAvatarClear").onclick=()=>{tempAvatar="";$("regAvatarBox").innerHTML="👤"};
+$("regAvatarFile").onchange=e=>{
+  const f=e.target.files&&e.target.files[0];e.target.value="";
+  if(!f) return;
+  resizeImage(f).then(src=>{tempAvatar=src;$("regAvatarBox").innerHTML=`<img src="${src}" alt="Аватар">`}).catch(err=>toast(err));
+};
+
+$("regFinish").onclick=()=>{
+  const nick=normNick($("regNick").value);
+  if(!nick){toast("Введи никнейм");return}
+  if(nick.length<2){toast("Ник слишком короткий");return}
+  if(nickTaken(nick,pendingEmail)){toast("Этот ник уже занят");return}
+  const uid=$("regUid").textContent;
+  const user={email:pendingEmail,nick,avatar:tempAvatar,uid,city:"",fav:[],signup:[]};
+  saveUser(user);
+  reserveNick(nick,pendingEmail);
+  setSession(pendingEmail);
+  $("regGate").style.display="none";
+  $("gate").style.display="grid";
+  toast("Аккаунт создан");
+};
+
+/* ===== ГОРОД ===== */
+$("startBtn").onclick=()=>{
+  const v=$("gateCity").value.trim();if(!v){toast("Укажи город");return}
+  const u=currentUser();if(!u) return;
+  u.city=v;saveUser(u);
+  $("gate").style.display="none";
+  afterLogin();
+  toast("Город: "+v);
+};
+
+function afterLogin(){
+  syncCity();
+  renderChips();renderEvents();renderFav();renderProfile();
+  show("home");
+}
+
+function syncCity(){
+  const u=currentUser();const c=(u&&u.city)||"Братск";
+  ["homeCity","eventsCity","favCity","profileCity"].forEach(id=>{const el=$(id);if(el) el.textContent=c});
+  const ci=$("cityInput");if(ci) ci.value=c;
+}
+
+/* ===== ТЕМА ===== */
+function applyTheme(t){document.documentElement.dataset.theme=t;document.querySelector('meta[name="theme-color"]').content=t==="dark"?"#0A1B2E":"#1565D8"}
+$("themeBtn").onclick=()=>{
+  const t=document.documentElement.dataset.theme==="dark"?"light":"dark";
+  LSset(K.THEME,t);applyTheme(t);
+};
+
+/* ===== СПИСКИ ===== */
+function city(){
+  const u=currentUser();
+  return u&&u.city?u.city:"Братск";
+}
+function cityEvents(){
+  return EVENTS.filter(e=>e.city.toLowerCase()===city().toLowerCase());
+}
+function isFav(id){
+  const u=currentUser();
+  return !!(u&&Array.isArray(u.fav)&&u.fav.includes(id));
+}
+function isSigned(id){
+  const u=currentUser();
+  return !!(u&&Array.isArray(u.signup)&&u.signup.includes(id));
+}
+function updateUserList(key,id){
+  const u=currentUser();if(!u)return false;
+  if(!Array.isArray(u[key]))u[key]=[];
+  u[key]=u[key].includes(id)?u[key].filter(x=>x!==id):u[key].concat(id);
+  saveUser(u);
+  return u[key].includes(id);
+}
+
+function cardHTML(e){
+  return `<div class="event">
+    <div class="top">
+      <div class="thumb" style="background:${e.bg}">${photoTag(e)}</div>
+      <div class="info">
+        <span class="tag">${esc(e.cat)}</span>
+        <h3>${esc(e.title)}</h3>
+        <p>${esc(e.desc)}</p>
+        <div class="meta">
+          <span>📅 ${esc(e.date)}, ${esc(e.time)}</span>
+          <span>📍 ${esc(e.place.split(",")[0])}</span>
+        </div>
+      </div>
+      <button class="heart ${isFav(e.id)?"on":""}" data-fav="${e.id}" aria-label="В избранное">
+        <svg viewBox="0 0 24 24"><path d="M12 21 3.27 12.27a5 5 0 0 1 7.07-7.07l1.66 1.66 1.66-1.66a5 5 0 1 1 7.07 7.07z"/></svg>
+      </button>
+    </div>
+    <button class="open" data-open="${e.id}">ПОДРОБНЕЕ →</button>
+  </div>`;
+}
+
+function bindCards(root){
+  root.querySelectorAll("[data-fav]").forEach(b=>b.onclick=()=>{
+    const id=Number(b.dataset.fav);
+    const added=updateUserList("fav",id);
+    toast(added?"Добавлено в избранное":"Удалено из избранного");
+    if(root.id==="favList")renderFav();
+    else b.classList.toggle("on",added);
+    renderProfile();
+  });
+
+  root.querySelectorAll("[data-open]").forEach(b=>{
+    b.onclick=()=>openDetail(Number(b.dataset.open));
+  });
+}
+
+function renderChips(){
+  $("chips").innerHTML=CATS.map(c=>
+    `<button class="chip ${c===cat?"on":""}" data-cat="${esc(c)}">${esc(c)}</button>`
+  ).join("");
+
+  $("chips").querySelectorAll("[data-cat]").forEach(b=>{
+    b.onclick=()=>{
+      cat=b.dataset.cat;
+      renderChips();
+      renderEvents();
+    };
+  });
+}
+
+function renderEvents(){
+  if(!currentUser())return;
+  const list=cityEvents().filter(e=>
+    (cat==="Все"||e.cat===cat)&&
+    (!q||(e.title+" "+e.desc+" "+e.cat+" "+e.place).toLowerCase().includes(q))
+  );
+
+  $("eventList").innerHTML=list.length
+    ?list.map(cardHTML).join("")
+    :`<div class="empty">В городе ${esc(city())} пока нет таких событий.<br>Попробуй другую категорию.</div>`;
+
+  bindCards($("eventList"));
+}
+
+function renderFav(){
+  if(!currentUser())return;
+  const list=cityEvents().filter(e=>isFav(e.id));
+
+  $("favList").innerHTML=list.length
+    ?list.map(cardHTML).join("")
+    :`<div class="empty">Пока пусто. Нажми ❤️ у понравившегося события.</div>`;
+
+  bindCards($("favList"));
+}
+
+$("search").oninput=e=>{
+  q=e.target.value.trim().toLowerCase();
+  renderEvents();
+};
+
+/* ===== СТРАНИЦА СОБЫТИЯ ===== */
+function openDetail(id){
+  const e=EVENTS.find(x=>x.id===id);if(!e)return;
+  currentEvent=e;
+  show("detail");
+
+  $("detailBody").innerHTML=`
+    <div class="detail-hero" style="background:${e.bg}">
+      ${photoTag(e)}
+      <div class="hero-title">${esc(e.title)}</div>
+    </div>
+    <span class="detail-tag">${esc(e.cat)}</span>
+    <h2>${esc(e.title)}</h2>
+    <p class="desc">${esc(e.desc)}</p>
+    <div class="facts">
+      <div class="fact">
+        <svg viewBox="0 0 24 24"><path d="M19 4h-1V2h-2v2H8V2H6v2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2zm0 16H5V10h14v10zm0-12H5V6h14v2z"/></svg>
+        ${esc(e.date)}, ${esc(e.time)}
+      </div>
+      <div class="fact">
+        <svg viewBox="0 0 24 24"><path d="M12 2a7 7 0 0 0-7 7c0 5 7 13 7 13s7-8 7-13a7 7 0 0 0-7-7zm0 9.5A2.5 2.5 0 1 1 12 6a2.5 2.5 0 0 1 0 5.5z"/></svg>
+        ${esc(e.place)}
+      </div>
+      <div class="fact">
+        <svg viewBox="0 0 24 24"><path d="M16 11c1.66 0 3-1.34 3-3s-1.34-3-3-3-3 1.34-3 3 1.34 3 3 3zm-8 0c1.66 0 3-1.34 3-3S9.66 5 8 5 5 6.34 5 8s1.34 3 3 3zm0 2c-2.33 0-7 1.17-7 3.5V19h14v-2.5C15 14.17 10.33 13 8 13zm8 0c-.29 0-.62.02-.97.05 1.16.84 1.97 1.97 1.97 3.45V19h6v-2.5c0-2.33-4.67-3.5-7-3.5z"/></svg>
+        ${esc(e.people)}
+      </div>
+      <div class="fact">
+        <svg viewBox="0 0 24 24"><path d="M20 4H4a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2zm0 14H4v-6h16v6zm0-10H4V6h16v2z"/></svg>
+        Стоимость: ${esc(e.price)}
+      </div>
+    </div>
+    <button class="signup ${isSigned(e.id)?"done":""}" id="signupBtn">
+      ${isSigned(e.id)?"✓ Вы записаны":"Записаться"}
+    </button>
+    <div class="row">
+      <button class="btn tonal" id="detailFav">
+        ${isFav(e.id)?"❤️ В избранном":"🤍 В избранное"}
+      </button>
+    </div>`;
+
+  $("signupBtn").onclick=()=>{
+    const added=updateUserList("signup",e.id);
+    const b=$("signupBtn");
+    b.classList.toggle("done",added);
+    b.textContent=added?"✓ Вы записаны":"Записаться";
+    toast(added?"Ты записан(а)! ✓":"Запись отменена");
+    renderProfile();
+  };
+
+  $("detailFav").onclick=()=>{
+    const added=updateUserList("fav",e.id);
+    $("detailFav").textContent=added?"❤️ В избранном":"🤍 В избранное";
+    toast(added?"Добавлено в избранное":"Удалено из избранного");
+    renderProfile();
+  };
+}
+
+/* ===== ПРОФИЛЬ ===== */
+function renderAvatar(){
+  const u=currentUser();if(!u)return;
+  $("avatarBox").innerHTML=u.avatar
+    ?`<img src="${u.avatar}" alt="Аватар">`
+    :"👤";
+}
+
+function renderProfile(){
+  const u=currentUser();if(!u)return;
+  if(!Array.isArray(u.fav))u.fav=[];
+  if(!Array.isArray(u.signup))u.signup=[];
+
+  $("stFav").textContent=u.fav.length;
+  $("stSign").textContent=u.signup.length;
+  $("cityInput").value=u.city||"Братск";
+  $("nickInput").value=u.nick||"";
+  $("profileName").textContent=u.nick||"Новый пользователь";
+  $("profileEmail").textContent=u.email||"—";
+  $("profileUid").textContent=u.uid||"—";
+  renderAvatar();
+  syncCity();
+}
+
+function resizeImage(file){
+  return new Promise((resolve,reject)=>{
+    if(!file||!file.type.startsWith("image/")){
+      reject("Нужно выбрать изображение");
+      return;
+    }
+    if(file.size>8*1024*1024){
+      reject("Фото должно быть меньше 8 МБ");
+      return;
+    }
+
+    const reader=new FileReader();
+    reader.onload=()=>{
+      const img=new Image();
+      img.onload=()=>{
+        const size=256;
+        const canvas=document.createElement("canvas");
+        canvas.width=size;
+        canvas.height=size;
+        const ctx=canvas.getContext("2d");
+        const side=Math.min(img.width,img.height);
+        ctx.drawImage(
+          img,
+          (img.width-side)/2,
+          (img.height-side)/2,
+          side,
+          side,
+          0,
+          0,
+          size,
+          size
+        );
+        resolve(canvas.toDataURL("image/jpeg",.82));
+      };
+      img.onerror=()=>reject("Не удалось прочитать фото");
+      img.src=reader.result;
+    };
+    reader.onerror=()=>reject("Не удалось загрузить файл");
+    reader.readAsDataURL(file);
+  });
+}
+
+$("avatarBtn").onclick=()=>$("avatarFile").click();
+
+$("avatarFile").onchange=async e=>{
+  const file=e.target.files&&e.target.files[0];
+  e.target.value="";
+  if(!file)return;
+
+  try{
+    const u=currentUser();if(!u)return;
+    u.avatar=await resizeImage(file);
+    saveUser(u);
+    renderAvatar();
+    toast("Аватарка обновлена");
+  }catch(err){
+    toast(String(err));
+  }
+};
+
+$("avatarClear").onclick=()=>{
+  const u=currentUser();if(!u)return;
+  u.avatar="";
+  saveUser(u);
+  renderAvatar();
+  toast("Аватарка удалена");
+};
+
+$("saveProfile").onclick=()=>{
+  const u=currentUser();if(!u)return;
+  const newNick=normNick($("nickInput").value);
+
+  if(!newNick){
+    toast("Введи никнейм");
+    return;
+  }
+  if(newNick.length<2){
+    toast("Ник слишком короткий");
+    return;
+  }
+  if(nickTaken(newNick,u.email)){
+    toast("Этот ник уже занят другим пользователем");
+    $("nickInput").value=u.nick;
+    return;
+  }
+
+  u.nick=newNick;
+  reserveNick(newNick,u.email);
+  saveUser(u);
+  renderProfile();
+  toast("Профиль сохранён");
+};
+
+$("saveCity").onclick=()=>{
+  const u=currentUser();if(!u)return;
+  const value=$("cityInput").value.trim();
+
+  if(!value){
+    toast("Укажи город");
+    return;
+  }
+
+  u.city=value;
+  saveUser(u);
+  syncCity();
+  renderEvents();
+  renderFav();
+  renderProfile();
+  toast("Теперь твой город: "+value);
+};
+
+$("copyUid").onclick=async()=>{
+  const u=currentUser();
+  if(!u||!u.uid){
+    toast("ID не назначен");
+    return;
+  }
+
+  try{
+    await navigator.clipboard.writeText(u.uid);
+    toast("ID скопирован");
+  }catch(e){
+    toast("ID: "+u.uid);
+  }
+};
+
+$("logoutBtn").onclick=()=>{
+  clearSession();
+  currentEvent=null;
+  show("home");
+  showReg();
+  toast("Ты вышел из аккаунта");
+};
+
+$("resetAll").onclick=()=>{
+  const u=currentUser();if(!u)return;
+  if(!confirm("Удалить аккаунт, профиль, избранное и записи? Это действие нельзя отменить."))return;
+
+  const all=users();
+  delete all[u.email];
+  setUsers(all);
+  releaseNickOfEmail(u.email);
+  clearSession();
+
+  currentEvent=null;
+  $("eventList").innerHTML="";
+  $("favList").innerHTML="";
+  show("home");
+  showReg();
+  setMode("reg");
+  toast("Аккаунт удалён");
+};
+
+/* ===== ЗАПУСК ===== */
+applyTheme(LSget(K.THEME,"light"));
+renderChips();
+
+const activeUser=currentUser();
+if(activeUser){
+  if(!Array.isArray(activeUser.fav))activeUser.fav=[];
+  if(!Array.isArray(activeUser.signup))activeUser.signup=[];
+  saveUser(activeUser);
+
+  $("regGate").style.display="none";
+  if(activeUser.city){
+    $("gate").style.display="none";
+    afterLogin();
+  }else{
+    $("gate").style.display="grid";
+  }
+}else{
+  showReg();
+}
+</script>
+</body>
+</html>
